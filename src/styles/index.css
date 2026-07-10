@@ -20,6 +20,8 @@
   --radius-card: 8px;
   --radius-resource: 18px;
   --radius-sheet: 40px;
+  --header-height: 89px;
+  --nav-height: 102px;
 
   --text-display: clamp(32px, 8.74vw, 36px);
   --text-card-title: 32px;
@@ -42,14 +44,19 @@
 html,
 body,
 #root {
+  width: 100%;
+  height: 100%;
   min-height: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100vh;
+  min-height: 100%;
+  overflow: hidden;
   background: #000;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 
 button,
@@ -117,9 +124,11 @@ button {
 }
 
 .prototype-stage {
-  min-height: 100vh;
+  height: 100%;
+  min-height: 100%;
   display: grid;
   place-items: center;
+  overflow: hidden;
   padding: 0;
 }
 
@@ -134,6 +143,7 @@ button {
 .app-shell {
   position: relative;
   width: min(100%, 460px);
+  height: min(100svh, 917px);
   height: min(100dvh, 917px);
   min-height: 620px;
   display: none;
@@ -166,7 +176,7 @@ button {
   position: absolute;
   z-index: 20;
   inset: 0 0 auto;
-  height: 89px;
+  height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -243,12 +253,14 @@ button {
 
 .home-scroll {
   position: absolute;
-  inset: 89px 0 102px;
+  inset: var(--header-height) 0 calc(var(--nav-height) + env(safe-area-inset-bottom));
   overflow-y: auto;
   overflow-x: hidden;
   padding: 26px var(--space-page) 34px;
+  overscroll-behavior-y: contain;
   scrollbar-width: none;
   scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
 }
 
 .home-scroll::-webkit-scrollbar {
@@ -279,7 +291,8 @@ button {
 }
 
 .welcome blockquote {
-  max-width: 350px;
+  width: 100%;
+  max-width: none;
   margin-top: 17px;
   padding-left: 12px;
   border-left: 3px solid rgba(255, 255, 255, .86);
@@ -761,13 +774,16 @@ button {
   position: absolute;
   z-index: 30;
   inset: auto 0 0;
-  height: 102px;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   align-items: start;
-  padding: 18px var(--space-page) 10px;
+  padding: 18px var(--space-page) calc(10px + env(safe-area-inset-bottom));
   background: var(--color-panel);
   border-top: 1px solid rgba(255, 255, 255, .14);
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
 }
 
 .bottom-nav button {
@@ -890,7 +906,8 @@ button {
 
 @media (max-width: 620px) {
   .prototype-stage {
-    min-height: 100dvh;
+    height: 100%;
+    min-height: 100%;
     display: block;
     padding: 0;
   }
@@ -902,7 +919,10 @@ button {
   .app-shell {
     display: block;
     width: 100%;
+    height: 100svh;
     height: 100dvh;
+    min-height: 100svh;
+    min-height: 100dvh;
     max-height: none;
     box-shadow: none;
   }
