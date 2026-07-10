@@ -1,0 +1,486 @@
+import { useEffect, useMemo, useState } from 'react'
+
+const ASSETS = './assets'
+const RANDOM_USER_API = 'https://randomuser.me/api/?results=40&seed=nmc-community-v2&gender=male&inc=gender,name,picture,dob,nat,login&nat=us,gb,ca,au,mx,br,es,fr'
+
+const navItems = [
+  { label: 'Inicio', icon: 'home.svg' },
+  { label: 'Recursos', icon: 'recursos_icon.svg' },
+  { label: 'Comunidad', icon: 'comunidad_icon.svg' },
+  { label: 'Formación', icon: 'formacion_icon.svg' },
+]
+
+const availableReactions = ['🔥', '👏', '🫡', '💪', '💚', '🙌', '🚀', '✨', '🌱', '🏆', '🙏', '✅', '🧠', '⚡', '❤️', '🤯']
+
+const fallbackProfiles = [
+  { name: 'Jhonatan S.', age: 25, flag: '🇨🇴', avatar: 'https://randomuser.me/api/portraits/men/22.jpg' },
+  { name: 'Mateo R.', age: 24, flag: '🇦🇷', avatar: 'https://randomuser.me/api/portraits/men/32.jpg' },
+  { name: 'Lucas P.', age: 28, flag: '🇨🇱', avatar: 'https://randomuser.me/api/portraits/men/75.jpg' },
+  { name: 'Andrés G.', age: 29, flag: '🇺🇾', avatar: 'https://randomuser.me/api/portraits/men/12.jpg' },
+  { name: 'Nicolás D.', age: 26, flag: '🇨🇴', avatar: 'https://randomuser.me/api/portraits/men/46.jpg' },
+  { name: 'Diego F.', age: 27, flag: '🇲🇽', avatar: 'https://randomuser.me/api/portraits/men/40.jpg' },
+  { name: 'Isaac A.', age: 23, flag: '🇪🇸', avatar: 'https://randomuser.me/api/portraits/men/18.jpg' },
+  { name: 'Tomás V.', age: 21, flag: '🇵🇪', avatar: 'https://randomuser.me/api/portraits/men/54.jpg' },
+  { name: 'Bruno C.', age: 29, flag: '🇧🇷', avatar: 'https://randomuser.me/api/portraits/men/71.jpg' },
+  { name: 'Emilio N.', age: 20, flag: '🇲🇽', avatar: 'https://randomuser.me/api/portraits/men/60.jpg' },
+]
+
+const postTemplates = [
+  {
+    body: '58 días sin tabaco. Lo dejo por acá para registrar el avance.',
+    photo: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?auto=format&fit=crop&w=700&q=80',
+    reactions: { '🔥': 25, '👏': 12, '🫡': 9, '💪': 5 },
+  },
+  {
+    body: 'Cambié el café de la tarde por una caminata de 20 minutos.',
+    photo: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=80',
+    reactions: { '🔥': 19, '🌱': 11, '👏': 8, '💚': 5 },
+  },
+  {
+    body: 'Día 14 de rutina. No perfecto, pero constante.',
+    photo: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=700&q=80',
+    reactions: { '💪': 33, '🔥': 18, '👏': 15, '🫡': 11 },
+  },
+  {
+    body: 'Dejé una nota visible para recordar por qué empecé.',
+    photo: null,
+    reactions: { '🧠': 21, '👏': 14, '💚': 7 },
+  },
+  {
+    body: 'Primera semana leyendo antes de dormir.',
+    photo: 'https://images.unsplash.com/photo-1528712306091-ed0763094c98?auto=format&fit=crop&w=700&q=80',
+    reactions: { '✨': 22, '👏': 18, '🌱': 9, '🧠': 6 },
+  },
+  {
+    body: 'Hoy no salió la rutina completa. Mañana retomo.',
+    photo: null,
+    reactions: { '🫡': 18, '💚': 17, '👏': 10 },
+  },
+  {
+    body: 'Dejé comida lista para tres días. Me evita decidir con hambre.',
+    photo: 'https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=700&q=80',
+    reactions: { '✅': 28, '👏': 11, '🔥': 7, '💪': 4 },
+  },
+  {
+    body: 'Corrí cinco minutos más que la semana pasada.',
+    photo: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=700&q=80',
+    reactions: { '🔥': 40, '💪': 20, '👏': 13, '🚀': 8 },
+  },
+  {
+    body: 'Estoy probando empezar por dos minutos. Me ayuda a no negociar tanto.',
+    photo: null,
+    reactions: { '🧠': 16, '✅': 14, '👏': 8 },
+  },
+  {
+    body: 'Día de descanso. Lo necesitaba.',
+    photo: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?auto=format&fit=crop&w=700&q=80',
+    reactions: { '💚': 24, '🙏': 17, '✨': 12 },
+  },
+]
+
+const countryFlags = {
+  AU: '🇦🇺',
+  BR: '🇧🇷',
+  CA: '🇨🇦',
+  ES: '🇪🇸',
+  FR: '🇫🇷',
+  GB: '🇬🇧',
+  MX: '🇲🇽',
+  US: '🇺🇸',
+}
+
+function profileToPost(profile, index) {
+  const template = postTemplates[index % postTemplates.length]
+  const author = typeof profile.name === 'string'
+    ? profile.name
+    : `${profile.name.first} ${profile.name.last[0]}.`
+
+  return {
+    id: profile.login?.uuid || `fallback-${index}`,
+    author,
+    age: profile.dob?.age || profile.age,
+    flag: countryFlags[profile.nat] || profile.flag || '🌎',
+    avatar: profile.picture?.medium || profile.avatar,
+    body: template.body,
+    photo: template.photo || null,
+    comments: index % 3 === 0 ? ['Qué grande, sigue así 🙌'] : [],
+    selectedReaction: null,
+    reactions: template.reactions,
+  }
+}
+
+function buildFallbackPosts() {
+  return fallbackProfiles.map((profile, index) => profileToPost(profile, index))
+}
+
+function getTopReactions(reactions, selectedReaction) {
+  const topReactions = Object.entries(reactions)
+    .filter(([, count]) => count > 0)
+    .sort(([, countA], [, countB]) => countB - countA)
+    .slice(0, 3)
+
+  if (!selectedReaction || topReactions.some(([emoji]) => emoji === selectedReaction)) {
+    return topReactions
+  }
+
+  return [
+    ...topReactions.slice(0, 2),
+    [selectedReaction, reactions[selectedReaction]],
+  ]
+}
+
+function SectionTitle({ children }) {
+  return (
+    <div className="section-heading">
+      <h2 className="type-section">{children}</h2>
+      <span aria-hidden="true" />
+    </div>
+  )
+}
+
+function Header({ onMenu }) {
+  return (
+    <header className="app-header">
+      <div className="brand">
+        <img src={`${ASSETS}/logos/nmc_logo_white.svg`} alt="NM$C" />
+        <span className="type-micro">Membresía PRO</span>
+      </div>
+
+      <div className="header-actions header-actions--simple">
+        <img className="profile-avatar" src={`${ASSETS}/avatars/bellini.jpg`} alt="Perfil de Caesar" />
+        <button className="menu-button" type="button" onClick={onMenu} aria-label="Abrir menú">
+          <img src={`${ASSETS}/icons/menu.svg`} alt="" />
+        </button>
+      </div>
+    </header>
+  )
+}
+
+function CourseCard() {
+  return (
+    <article className="course-card">
+      <img src={`${ASSETS}/images/taller1-img-bk.jpg`} alt="Camino iluminado al amanecer" />
+      <div className="course-shade" />
+      <div className="course-content">
+        <span className="type-kicker">Taller</span>
+        <h3 className="type-card-title">Cambio de<br />mindset</h3>
+        <div className="progress-track" aria-label="Progreso del taller: 58%">
+          <span style={{ width: '58%' }} />
+        </div>
+        <div className="course-footer">
+          <strong className="type-action">Progreso: 58%</strong>
+          <button className="type-action" type="button">Continuar <span aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function ResourceTile({ color, icon, children, dashed = false, onClick }) {
+  return (
+    <button className="resource" type="button" onClick={onClick}>
+      <span className={`resource-icon ${dashed ? 'resource-icon--dashed' : ''}`} style={{ backgroundColor: color }}>
+        <img src={`${ASSETS}/icons/${icon}`} alt="" />
+      </span>
+      <span className="resource-label type-label">{children}</span>
+    </button>
+  )
+}
+
+function CommunityPost({ post, onReact, onAddComment }) {
+  const [draft, setDraft] = useState('')
+  const [customEmoji, setCustomEmoji] = useState('')
+  const [commenting, setCommenting] = useState(false)
+  const [reactionPickerOpen, setReactionPickerOpen] = useState(false)
+  const topReactions = getTopReactions(post.reactions, post.selectedReaction)
+
+  const submitComment = (event) => {
+    event.preventDefault()
+    const cleanDraft = draft.trim()
+    if (!cleanDraft) return
+    onAddComment(post.id, cleanDraft)
+    setDraft('')
+    setCommenting(false)
+  }
+
+  const submitCustomEmoji = (event) => {
+    event.preventDefault()
+    const cleanEmoji = customEmoji.trim()
+    if (!cleanEmoji) return
+    onReact(post.id, cleanEmoji)
+    setCustomEmoji('')
+    setReactionPickerOpen(false)
+  }
+
+  return (
+    <article className="post-card">
+      <header className="post-author">
+        <img src={post.avatar} alt={`Avatar de ${post.author}`} />
+        <div>
+          <strong>{post.author} <span aria-hidden="true">{post.flag}</span></strong>
+          <span>{post.age} años · hace {post.id.length % 8 + 1} h</span>
+        </div>
+      </header>
+
+      <p className="post-body">{post.body}</p>
+      {post.photo && <img className="post-photo" src={post.photo} alt={`Publicación de ${post.author}`} />}
+
+      <footer className="post-socialbar">
+        <div className="reaction-zone">
+          <button className={reactionPickerOpen ? 'reaction-add active' : 'reaction-add'} type="button" onClick={() => setReactionPickerOpen((value) => !value)} aria-expanded={reactionPickerOpen} aria-label="Añadir reacción">
+            +
+          </button>
+
+          <div className="top-reactions" aria-label="Reacciones principales">
+            {topReactions.map(([emoji, count]) => (
+              <button
+                key={emoji}
+                className={post.selectedReaction === emoji ? 'top-reaction active' : 'top-reaction'}
+                type="button"
+                onClick={() => onReact(post.id, emoji)}
+                aria-pressed={post.selectedReaction === emoji}
+              >
+                <span>{emoji}</span>
+                <b>{count}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <button className={commenting ? 'comment-trigger active' : 'comment-trigger'} type="button" onClick={() => setCommenting((value) => !value)} aria-expanded={commenting}>
+          <span aria-hidden="true" />
+          <b>{post.comments.length}</b>
+        </button>
+      </footer>
+
+      {reactionPickerOpen && (
+        <div className="emoji-popover" aria-label="Elegir reacción">
+          <div className="emoji-grid">
+            {availableReactions.map((emoji) => (
+              <button
+                key={emoji}
+                className={post.selectedReaction === emoji ? 'emoji-option active' : 'emoji-option'}
+                type="button"
+                onClick={() => { onReact(post.id, emoji); setReactionPickerOpen(false) }}
+                aria-pressed={post.selectedReaction === emoji}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+          <form className="custom-emoji-form" onSubmit={submitCustomEmoji}>
+            <input
+              value={customEmoji}
+              placeholder="Otro emoji"
+              maxLength={4}
+              aria-label="Reaccionar con otro emoji"
+              onChange={(event) => setCustomEmoji(event.target.value)}
+            />
+            <button type="submit">OK</button>
+          </form>
+        </div>
+      )}
+
+      <div className="comments">
+        {post.comments.map((comment, index) => (
+          <p key={`${post.id}-comment-${index}`}>{comment}</p>
+        ))}
+      </div>
+
+      {commenting && (
+        <form className="comment-form" id={`comment-${post.id}`} onSubmit={submitComment}>
+          <input
+            autoFocus
+            aria-label={`Comentar publicación de ${post.author}`}
+            value={draft}
+            placeholder="Escribe un comentario"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button type="submit">Enviar</button>
+        </form>
+      )}
+    </article>
+  )
+}
+
+function CommunityFeed({ posts, loading, onReact, onAddComment }) {
+  return (
+    <section className="community-section" id="community-feed">
+      <SectionTitle>Comunidad</SectionTitle>
+      <div className="feed-shell">
+        {loading && <p className="feed-loading type-caption">Cargando publicaciones...</p>}
+
+        <div className="feed-list">
+          {posts.map((post) => (
+            <CommunityPost
+              key={post.id}
+              post={post}
+              onReact={onReact}
+              onAddComment={onAddComment}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function BottomNavigation({ active, onChange }) {
+  return (
+    <nav className="bottom-nav" aria-label="Navegación principal">
+      {navItems.map((item) => (
+        <button
+          key={item.label}
+          type="button"
+          className={active === item.label ? 'active' : ''}
+          onClick={() => onChange(item.label)}
+          aria-current={active === item.label ? 'page' : undefined}
+        >
+          <span className="nav-icon"><img src={`${ASSETS}/icons/${item.icon}`} alt="" /></span>
+          <span className="type-nav">{item.label}</span>
+        </button>
+      ))}
+    </nav>
+  )
+}
+
+function MenuDrawer({ open, onClose }) {
+  if (!open) return null
+
+  return (
+    <div className="drawer-backdrop" role="presentation" onClick={onClose}>
+      <aside className="drawer" role="dialog" aria-modal="true" aria-label="Menú" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="drawer-close" onClick={onClose} aria-label="Cerrar menú">×</button>
+        <img src={`${ASSETS}/logos/nmc_logo_white.svg`} alt="NM$C" />
+        <p>Tu espacio para avanzar, aprender y conectar.</p>
+        <button type="button">Mi perfil</button>
+        <button type="button">Configuración</button>
+        <button type="button">Cerrar sesión</button>
+      </aside>
+    </div>
+  )
+}
+
+function App() {
+  const fallbackPosts = useMemo(() => buildFallbackPosts(), [])
+  const [activeNav, setActiveNav] = useState('Inicio')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [posts, setPosts] = useState(fallbackPosts)
+  const [loadingPeople, setLoadingPeople] = useState(true)
+
+  useEffect(() => {
+    let ignore = false
+
+    fetch(RANDOM_USER_API)
+      .then((response) => {
+        if (!response.ok) throw new Error('No se pudo cargar la comunidad')
+        return response.json()
+      })
+      .then((data) => {
+        if (ignore || !Array.isArray(data.results)) return
+        const filteredProfiles = data.results
+          .filter((profile) => profile.gender === 'male' && profile.dob?.age >= 18 && profile.dob?.age <= 29)
+          .slice(0, 10)
+        const remotePosts = filteredProfiles.map((profile, index) => profileToPost(profile, index))
+        setPosts([...remotePosts, ...fallbackPosts.slice(remotePosts.length)].slice(0, 10))
+      })
+      .catch(() => {
+        if (!ignore) setPosts(fallbackPosts)
+      })
+      .finally(() => {
+        if (!ignore) setLoadingPeople(false)
+      })
+
+    return () => {
+      ignore = true
+    }
+  }, [fallbackPosts])
+
+  const notify = (message) => {
+    setNotice(message)
+    window.setTimeout(() => setNotice(''), 1800)
+  }
+
+  const updatePost = (postId, updater) => {
+    setPosts((currentPosts) => currentPosts.map((post) => (post.id === postId ? updater(post) : post)))
+  }
+
+  const handleReact = (postId, reaction) => {
+    updatePost(postId, (post) => {
+      const nextReactions = { ...post.reactions }
+      const previousReaction = post.selectedReaction
+
+      if (previousReaction === reaction) {
+        nextReactions[reaction] = Math.max((nextReactions[reaction] || 1) - 1, 0)
+        return { ...post, selectedReaction: null, reactions: nextReactions }
+      }
+
+      if (previousReaction) nextReactions[previousReaction] = Math.max((nextReactions[previousReaction] || 1) - 1, 0)
+      nextReactions[reaction] = (nextReactions[reaction] || 0) + 1
+      return { ...post, selectedReaction: reaction, reactions: nextReactions }
+    })
+  }
+
+  const handleAddComment = (postId, comment) => {
+    updatePost(postId, (post) => ({ ...post, comments: [...post.comments, comment] }))
+    notify('Comentario publicado')
+  }
+
+  const handleNavChange = (item) => {
+    setActiveNav(item)
+    if (item === 'Comunidad') {
+      document.getElementById('community-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    if (item !== 'Inicio') notify(`${item}: próximamente`)
+  }
+
+  return (
+    <div className="prototype-stage">
+      <p className="desktop-gate">Visible solo desde el móvil</p>
+      <main className="app-shell">
+        <Header onMenu={() => setMenuOpen(true)} />
+
+        <div className="home-scroll">
+          <div className="ambient-bg" aria-hidden="true" />
+          <section className="welcome">
+            <p className="type-greeting">Buenos días,</p>
+            <h1 className="type-display">Caesar Bellini.</h1>
+            <blockquote className="type-quote">
+              “El éxito no es el resultado de una combustión espontánea. Tienes que encenderte tú mismo en llamas.”
+              <cite>Arnold H. Glasow</cite>
+            </blockquote>
+          </section>
+
+          <section>
+            <SectionTitle>Continúa donde te quedaste</SectionTitle>
+            <CourseCard />
+          </section>
+
+          <section className="resources-section">
+            <SectionTitle>Recursos</SectionTitle>
+            <div className="resources-grid">
+              <ResourceTile color="#ECA83E" icon="book.svg" onClick={() => notify('Club de lectura')}>Club de<br />lectura</ResourceTile>
+              <ResourceTile color="#337FD5" icon="sun.svg" onClick={() => notify('Routine Runner')}>Routine<br />Runner</ResourceTile>
+              <ResourceTile color="rgba(255,255,255,.12)" icon="plus_more.svg" dashed onClick={() => notify('Próximamente')}><span className="sr-only">Añadir recurso</span></ResourceTile>
+            </div>
+          </section>
+
+          <CommunityFeed
+            posts={posts}
+            loading={loadingPeople}
+            onReact={handleReact}
+            onAddComment={handleAddComment}
+          />
+        </div>
+
+        <BottomNavigation active={activeNav} onChange={handleNavChange} />
+        <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)} />
+        {notice && <div className="toast" role="status">{notice}</div>}
+      </main>
+    </div>
+  )
+}
+
+export default App
