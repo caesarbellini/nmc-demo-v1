@@ -25,6 +25,30 @@ const fallbackProfiles = [
   { name: 'Emilio N.', age: 20, flag: '🇲🇽', avatar: 'https://randomuser.me/api/portraits/men/60.jpg' },
 ]
 
+const mockCommenters = [
+  { author: 'Luca M.', avatar: 'https://randomuser.me/api/portraits/men/16.jpg' },
+  { author: 'Thiago R.', avatar: 'https://randomuser.me/api/portraits/men/28.jpg' },
+  { author: 'Martín C.', avatar: 'https://randomuser.me/api/portraits/men/35.jpg' },
+  { author: 'Santi P.', avatar: 'https://randomuser.me/api/portraits/men/43.jpg' },
+  { author: 'Benjamín L.', avatar: 'https://randomuser.me/api/portraits/men/52.jpg' },
+  { author: 'Leo V.', avatar: 'https://randomuser.me/api/portraits/men/61.jpg' },
+  { author: 'Tomás G.', avatar: 'https://randomuser.me/api/portraits/men/68.jpg' },
+  { author: 'Iván S.', avatar: 'https://randomuser.me/api/portraits/men/77.jpg' },
+]
+
+const mockCommentBodies = [
+  'Buenísimo hermano.',
+  'Eso cuenta muchísimo, sigue así.',
+  'Me sirve leer esto hoy.',
+  'Pequeño paso, pero bien sólido.',
+  'Qué buena forma de encararlo.',
+  'Vamos, esa constancia se nota.',
+  'Me motivó bastante esto.',
+  'Muy real. Un día a la vez.',
+  'Bien ahí, sin drama y con foco.',
+  'Esa mentalidad cambia todo.',
+]
+
 const postTemplates = [
   {
     body: '58 días sin tabaco. Lo dejo por acá para registrar el avance.',
@@ -94,16 +118,18 @@ function profileToPost(profile, index) {
   const author = typeof profile.name === 'string'
     ? profile.name
     : `${profile.name.first} ${profile.name.last[0]}.`
+  const avatar = profile.picture?.medium || profile.avatar
 
   return {
     id: profile.login?.uuid || `fallback-${index}`,
     author,
     age: profile.dob?.age || profile.age,
     flag: countryFlags[profile.nat] || profile.flag || '🌎',
-    avatar: profile.picture?.medium || profile.avatar,
+    avatar,
     body: template.body,
     photo: template.photo || null,
-    comments: index % 3 === 0 ? ['Qué grande, sigue así 🙌'] : [],
+    time: formatMockTime((index + 1) * 47),
+    comments: buildMockComments(index),
     selectedReaction: null,
     reactions: template.reactions,
   }
@@ -111,6 +137,34 @@ function profileToPost(profile, index) {
 
 function buildFallbackPosts() {
   return fallbackProfiles.map((profile, index) => profileToPost(profile, index))
+}
+
+function buildMockComments(postIndex) {
+  const commentCount = (postIndex % 5) + 1
+
+  return Array.from({ length: commentCount }, (_, commentIndex) => {
+    const commenter = mockCommenters[(postIndex + commentIndex * 2) % mockCommenters.length]
+    const body = mockCommentBodies[(postIndex * 3 + commentIndex) % mockCommentBodies.length]
+
+    return {
+      id: `mock-comment-${postIndex}-${commentIndex}`,
+      author: commenter.author,
+      avatar: commenter.avatar,
+      body,
+      time: formatMockTime((postIndex + commentIndex + 1) * 7),
+    }
+  })
+}
+
+function formatMockTime(minutes) {
+  if (minutes < 1) return 'ahora'
+  if (minutes < 60) return `${minutes} min`
+
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h`
+  if (hours < 48) return 'ayer'
+
+  return `${Math.floor(hours / 24)} d`
 }
 
 function getTopReactions(reactions, selectedReaction) {
@@ -191,14 +245,23 @@ function CommunityPost({ post, onReact, onAddComment }) {
   const [draft, setDraft] = useState('')
   const [customEmoji, setCustomEmoji] = useState('')
   const [commenting, setCommenting] = useState(false)
+  const [commentsExpanded, setCommentsExpanded] = useState(false)
   const [reactionPickerOpen, setReactionPickerOpen] = useState(false)
   const topReactions = getTopReactions(post.reactions, post.selectedReaction)
+  const visibleComments = commentsExpanded ? post.comments : post.comments.slice(0, 2)
+  const hiddenCommentCount = Math.max(post.comments.length - visibleComments.length, 0)
 
   const submitComment = (event) => {
     event.preventDefault()
     const cleanDraft = draft.trim()
     if (!cleanDraft) return
-    onAddComment(post.id, cleanDraft)
+    onAddComment(post.id, {
+      id: `comment-${post.id}-${Date.now()}`,
+      author: 'Caesar Bellini',
+      avatar: `${ASSETS}/avatars/bellini.jpg`,
+      body: cleanDraft,
+      time: 'ahora',
+    })
     setDraft('')
     setCommenting(false)
   }
@@ -218,7 +281,7 @@ function CommunityPost({ post, onReact, onAddComment }) {
         <img src={post.avatar} alt={`Avatar de ${post.author}`} />
         <div>
           <strong>{post.author} <span aria-hidden="true">{post.flag}</span></strong>
-          <span>{post.age} años · hace {post.id.length % 8 + 1} h</span>
+          <span>{post.age} años · hace {post.time}</span>
         </div>
       </header>
 
@@ -282,9 +345,23 @@ function CommunityPost({ post, onReact, onAddComment }) {
       )}
 
       <div className="comments">
-        {post.comments.map((comment, index) => (
-          <p key={`${post.id}-comment-${index}`}>{comment}</p>
+        {visibleComments.map((comment) => (
+          <article className="comment-item" key={comment.id}>
+            <img src={comment.avatar} alt={`Avatar de ${comment.author}`} />
+            <div>
+              <div className="comment-bubble">
+                <strong>{comment.author}</strong>
+                <p>{comment.body}</p>
+              </div>
+              <span>{comment.time} · Me gusta · Responder</span>
+            </div>
+          </article>
         ))}
+        {hiddenCommentCount > 0 && (
+          <button className="show-more-comments" type="button" onClick={() => setCommentsExpanded(true)}>
+            Ver {hiddenCommentCount} comentario{hiddenCommentCount > 1 ? 's' : ''} más
+          </button>
+        )}
       </div>
 
       {commenting && (
@@ -303,11 +380,47 @@ function CommunityPost({ post, onReact, onAddComment }) {
   )
 }
 
-function CommunityFeed({ posts, loading, onReact, onAddComment }) {
+function CommunityComposer({ onPublish }) {
+  const [draft, setDraft] = useState('')
+
+  const submitPost = (event) => {
+    event.preventDefault()
+    const cleanDraft = draft.trim()
+    if (!cleanDraft) return
+    onPublish(cleanDraft)
+    setDraft('')
+  }
+
+  return (
+    <form className="composer-card" onSubmit={submitPost}>
+      <img src={`${ASSETS}/avatars/bellini.jpg`} alt="Caesar Bellini" />
+      <div className="composer-body">
+        <input
+          value={draft}
+          placeholder="Comparte algo con la comunidad..."
+          aria-label="Comparte algo con la comunidad"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <div className="composer-actions" aria-label="Opciones de publicación">
+          <button type="button" aria-label="Añadir imagen">
+            <span className="composer-icon composer-icon--image" aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Añadir emoji">
+            <span aria-hidden="true">☺</span>
+          </button>
+          <button type="submit" disabled={!draft.trim()}>Publicar</button>
+        </div>
+      </div>
+    </form>
+  )
+}
+
+function CommunityFeed({ posts, loading, onReact, onAddComment, onPublish }) {
   return (
     <section className="community-section" id="community-feed">
       <SectionTitle>Comunidad</SectionTitle>
       <div className="feed-shell">
+        <CommunityComposer onPublish={onPublish} />
         {loading && <p className="feed-loading type-caption">Cargando publicaciones...</p>}
 
         <div className="feed-list">
@@ -427,6 +540,25 @@ function App() {
     notify('Comentario publicado')
   }
 
+  const handlePublishPost = (body) => {
+    const newPost = {
+      id: `bellini-${Date.now()}`,
+      author: 'Caesar Bellini',
+      age: 29,
+      flag: '🇦🇷',
+      avatar: `${ASSETS}/avatars/bellini.jpg`,
+      body,
+      photo: null,
+      time: 'ahora',
+      comments: [],
+      selectedReaction: null,
+      reactions: {},
+    }
+
+    setPosts((currentPosts) => [newPost, ...currentPosts])
+    notify('Publicado en comunidad')
+  }
+
   const handleNavChange = (item) => {
     setActiveNav(item)
     if (item === 'Comunidad') {
@@ -472,6 +604,7 @@ function App() {
             loading={loadingPeople}
             onReact={handleReact}
             onAddComment={handleAddComment}
+            onPublish={handlePublishPost}
           />
         </div>
 
