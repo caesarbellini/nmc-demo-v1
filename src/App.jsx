@@ -12,6 +12,47 @@ const navItems = [
 
 const availableReactions = ['🔥', '👏', '🫡', '💪', '💚', '🙌', '🚀', '✨', '🌱', '🏆', '🙏', '✅', '🧠', '⚡', '❤️', '🤯']
 
+const resourceGroups = [
+  {
+    title: 'Apps NM$C',
+    items: [
+      {
+        title: 'Club de Lectura',
+        description: 'Un nuevo libro cada 10 días. Únete a leer, conversar y debatir en grupo.',
+        icon: 'book.svg',
+        tone: '#ECA83E',
+        pinned: true,
+      },
+      {
+        title: 'Routine Runner',
+        description: 'Cumple tus rutinas diarias en tiempo récord, gana cada día.',
+        icon: 'sun.svg',
+        tone: '#337FD5',
+        pinned: true,
+      },
+      {
+        title: 'Habit Tracker',
+        description: 'Obtén rachas de tus hábitos cumplidos cada día.',
+        icon: 'fire.svg',
+        tone: '#DC454B',
+        pinned: false,
+      },
+    ],
+  },
+  {
+    title: 'Descargables',
+    items: [
+      {
+        title: 'Plantillas de Notion',
+        description: 'Plantillas hechas por la comunidad, para la comunidad.',
+        icon: 'notion.svg',
+        tone: '#8EA0A9',
+        pinned: false,
+      },
+    ],
+  },
+]
+
 const fallbackProfiles = [
   { name: 'Jhonatan S.', age: 25, flag: '🇨🇴', avatar: 'https://randomuser.me/api/portraits/men/22.jpg' },
   { name: 'Mateo R.', age: 24, flag: '🇦🇷', avatar: 'https://randomuser.me/api/portraits/men/32.jpg' },
@@ -419,11 +460,11 @@ function CommunityFeed({ posts, loading, onReact, onAddComment, onPublish }) {
   return (
     <section className="community-section" id="community-feed">
       <SectionTitle>Comunidad</SectionTitle>
-      <div className="feed-shell">
+      <div className="feed-shell reveal-stack">
         <CommunityComposer onPublish={onPublish} />
         {loading && <p className="feed-loading type-caption">Cargando publicaciones...</p>}
 
-        <div className="feed-list">
+        <div className="feed-list reveal-list">
           {posts.map((post) => (
             <CommunityPost
               key={post.id}
@@ -434,6 +475,49 @@ function CommunityFeed({ posts, loading, onReact, onAddComment, onPublish }) {
           ))}
         </div>
       </div>
+    </section>
+  )
+}
+
+function PinIcon({ active }) {
+  return <span className={active ? 'pin-icon active' : 'pin-icon'} aria-hidden="true" />
+}
+
+function ResourceListCard({ item, onClick }) {
+  return (
+    <button className="resource-list-card" type="button" onClick={() => onClick(item.title)}>
+      <span className="resource-list-icon" style={{ backgroundColor: item.tone }}>
+        <img src={`${ASSETS}/icons/${item.icon}`} alt="" />
+      </span>
+      <span className="resource-list-copy">
+        <strong>{item.title}</strong>
+        <span>{item.description}</span>
+      </span>
+      <PinIcon active={item.pinned} />
+    </button>
+  )
+}
+
+function ResourcesPage({ onResourceClick }) {
+  return (
+    <section className="resources-page reveal-stack" aria-labelledby="resources-page-title">
+      <div className="page-hero">
+        <h1 id="resources-page-title">Recursos</h1>
+        <p>Aquí encontrarás todas las herramientas y mini-apps que te acompañarán en todo tu camino.</p>
+      </div>
+
+      {resourceGroups.map((group) => (
+        <section className="resources-group" key={group.title}>
+          <SectionTitle>{group.title}</SectionTitle>
+          <div className="resource-list reveal-list">
+            {group.items.map((item) => (
+              <ResourceListCard key={item.title} item={item} onClick={onResourceClick} />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <p className="resources-note">Estamos desarrollando más recursos para la comunidad, atento.</p>
     </section>
   )
 }
@@ -561,11 +645,15 @@ function App() {
 
   const handleNavChange = (item) => {
     setActiveNav(item)
-    if (item === 'Comunidad') {
-      document.getElementById('community-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (item === 'Inicio') {
+      window.setTimeout(() => document.querySelector('.home-scroll')?.scrollTo({ top: 0, behavior: 'smooth' }), 0)
       return
     }
-    if (item !== 'Inicio') notify(`${item}: próximamente`)
+    if (item === 'Comunidad') {
+      window.setTimeout(() => document.getElementById('community-feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+      return
+    }
+    if (item === 'Formación') notify(`${item}: próximamente`)
   }
 
   return (
@@ -575,37 +663,45 @@ function App() {
         <Header onMenu={() => setMenuOpen(true)} />
 
         <div className="home-scroll">
-          <div className="ambient-bg" aria-hidden="true" />
-          <section className="welcome">
-            <p className="type-greeting">Buenos días,</p>
-            <h1 className="type-display">Caesar Bellini.</h1>
-            <blockquote className="type-quote">
-              “El éxito no es el resultado de una combustión espontánea. Tienes que encenderte tú mismo en llamas.”
-              <cite>Arnold H. Glasow</cite>
-            </blockquote>
-          </section>
+          <div key={activeNav} className={activeNav === 'Recursos' ? 'view-content' : 'view-content reveal-stack'}>
+            {activeNav === 'Recursos' ? (
+              <ResourcesPage onResourceClick={(title) => notify(`${title}: próximamente`)} />
+            ) : (
+              <>
+              <div className="ambient-bg" aria-hidden="true" />
+              <section className="welcome">
+                <p className="type-greeting">Buenos días,</p>
+                <h1 className="type-display">Caesar Bellini.</h1>
+                <blockquote className="type-quote">
+                  “El éxito no es el resultado de una combustión espontánea. Tienes que encenderte tú mismo en llamas.”
+                  <cite>Arnold H. Glasow</cite>
+                </blockquote>
+              </section>
 
-          <section>
-            <SectionTitle>Continúa donde te quedaste</SectionTitle>
-            <CourseCard />
-          </section>
+              <section>
+                <SectionTitle>Continúa donde te quedaste</SectionTitle>
+                <CourseCard />
+              </section>
 
-          <section className="resources-section">
-            <SectionTitle>Recursos</SectionTitle>
-            <div className="resources-grid">
-              <ResourceTile color="#ECA83E" icon="book.svg" onClick={() => notify('Club de lectura')}>Club de<br />lectura</ResourceTile>
-              <ResourceTile color="#337FD5" icon="sun.svg" onClick={() => notify('Routine Runner')}>Routine<br />Runner</ResourceTile>
-              <ResourceTile color="rgba(255,255,255,.12)" icon="plus_more.svg" dashed onClick={() => notify('Próximamente')}><span className="sr-only">Añadir recurso</span></ResourceTile>
-            </div>
-          </section>
+              <section className="resources-section">
+                <SectionTitle>Recursos</SectionTitle>
+                <div className="resources-grid reveal-list">
+                  <ResourceTile color="#ECA83E" icon="book.svg" onClick={() => notify('Club de lectura')}>Club de<br />lectura</ResourceTile>
+                  <ResourceTile color="#337FD5" icon="sun.svg" onClick={() => notify('Routine Runner')}>Routine<br />Runner</ResourceTile>
+                  <ResourceTile color="rgba(255,255,255,.12)" icon="plus_more.svg" dashed onClick={() => notify('Próximamente')}><span className="sr-only">Añadir recurso</span></ResourceTile>
+                </div>
+              </section>
 
-          <CommunityFeed
-            posts={posts}
-            loading={loadingPeople}
-            onReact={handleReact}
-            onAddComment={handleAddComment}
-            onPublish={handlePublishPost}
-          />
+              <CommunityFeed
+                posts={posts}
+                loading={loadingPeople}
+                onReact={handleReact}
+                onAddComment={handleAddComment}
+                onPublish={handlePublishPost}
+              />
+              </>
+            )}
+          </div>
         </div>
 
         <BottomNavigation active={activeNav} onChange={handleNavChange} />
